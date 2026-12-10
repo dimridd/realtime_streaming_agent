@@ -296,18 +296,71 @@ function onTrace(t) {
   }
 }
 
+/* ---------------- transport: live server, recording, or replay ----------------
+   live   : real WebSocket + HTTP to the FastAPI server
+   record : live, plus every message / HTTP response is logged with its timing (?record=1)
+   replay : no server; a recording embedded as window.MIKI_RECORDING is played back with its original timing
+            (docs/demo/index.html is built this way by scripts/build_static_demo.py) */
+const REPLAY = window.MIKI_RECORDING || null;
+const RECORD = new URLSearchParams(location.search).has("record");
+const recLog = { events: [], fetches: [] };
+let sendCount = 0;
+
+class ReplaySocket {
+  constructor(rec) {
+    this.readyState = 1; this.rec = rec; this.n = 0;
+    this.sends = rec.events.map((e, i) => [e, i]).filter(([e]) => e.kind === "send");
+    setTimeout(() => this.onopen && this.onopen(), 50);
+  }
+  send(data) {
+    if (JSON.parse(data).type === "pong") return;
+    const k = this.n++, s = this.sends[k]; if (!s) return;
+    const [start, i0] = s, end = this.sends[k + 1] ? this.sends[k + 1][1] : this.rec.events.length;
+    for (let i = i0 + 1; i < end; i++) {
+      const e = this.rec.events[i];
+      setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify(e.msg) }), e.t - start.t);
+    }
+  }
+}
+
+async function fetchJSON(url) {
+  const path = url.split("?")[0];
+  if (REPLAY) {
+    const hits = REPLAY.fetches.filter(f => f.path === path && f.sendIndex <= sendCount);
+    return hits.length ? hits[hits.length - 1].data : { documents: [], verdicts: [], runs: [] };
+  }
+  const data = await (await fetch(url)).json();
+  if (RECORD) recLog.fetches.push({ path, sendIndex: sendCount, data });
+  return data;
+}
+
+function downloadRecording() {
+  const blob = new Blob([JSON.stringify(recLog)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "recording.json"; a.click();
+  window.__recording = recLog;
+}
+
 /* ---------------- websocket ---------------- */
 function connect() {
-  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/miki/v2/ws/summarizer`);
+  ws = REPLAY ? new ReplaySocket(REPLAY)
+              : new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/miki/v2/ws/summarizer`);
   ws.onopen = async () => {
-    try { const s = await (await fetch("/debug/status")).json(); $("status").textContent = `LLM: ${s.llm} · search: ${s.web_search}`; }
-    catch { $("status").textContent = "connected"; }
+    if (REPLAY) {
+      $("status").textContent = "Replay of a recorded run · no server needed";
+      ["text", "speaker"].forEach(id => $(id).disabled = true);
+      $("text").placeholder = "Custom questions need the live server (uvicorn main:app)";
+      $("say").querySelector("button").disabled = true;
+    } else {
+      try { const s = await fetchJSON("/debug/status"); $("status").textContent = `LLM: ${s.llm} · search: ${s.web_search}` + (RECORD ? " · recording" : ""); }
+      catch { $("status").textContent = "connected"; }
+    }
     if (new URLSearchParams(location.search).get("autoplay")) playAll();
   };
   ws.onclose = () => { $("status").textContent = "disconnected – reload the page"; };
   ws.onmessage = ev => {
     const m = JSON.parse(ev.data);
     if (m.type === "ping") { ws.send(JSON.stringify({ type:"pong" })); return; }
+    if (RECORD) recLog.events.push({ kind: "recv", t: performance.now(), msg: m });
     if (m.type === "miki_result") {
       const d = m.data;
       node("n-acc", "ok", "sentence complete");
@@ -342,11 +395,14 @@ function connect() {
 
 function send(who, text, interrupted = false) {
   addLine(`<span class="who">${esc(who)}:</span>${esc(text)}`);
-  ws.send(JSON.stringify({ tokens: text.split(" "), speaker: who, tenant_name: TENANT, meeting_id: MEETING, is_interrupted: interrupted ? "True" : "False" }));
+  const payload = { tokens: text.split(" "), speaker: who, tenant_name: TENANT, meeting_id: MEETING, is_interrupted: interrupted ? "True" : "False" };
+  if (RECORD) recLog.events.push({ kind: "send", t: performance.now(), payload });
+  sendCount++;
+  ws.send(JSON.stringify(payload));
 }
 
 /* ---------------- Phase I panel + lane ---------------- */
-async function knowledge() { return (await fetch(`/debug/knowledge?meeting_id=${encodeURIComponent(MEETING)}`)).json(); }
+async function knowledge() { return fetchJSON(`/debug/knowledge?meeting_id=${encodeURIComponent(MEETING)}`); }
 function renderVerdicts(kb) {
   $("kbcount").textContent = `Knowledge base (AstraDB): ${kb.documents.length} chunk${kb.documents.length === 1 ? "" : "s"}`;
   const vs = kb.runs.flatMap(r => r.verdicts).reverse();
@@ -455,6 +511,7 @@ async function playAll() {
   $("playAll").disabled = true;
   while (stepIdx < STEPS.length) { await runStep(); await sleep(1800); }
   setButtons();
+  if (RECORD) downloadRecording();
 }
 function setButtons() {
   const finished = stepIdx >= STEPS.length;
@@ -466,7 +523,7 @@ function restart() { location.href = location.pathname; }
 $("playAll").onclick = playAll;
 $("next").onclick = runStep;
 $("restart").onclick = restart;
-$("barge").onclick = () => send("Raj", "Sorry to cut in.", true);
+$("barge").onclick = () => { if (!REPLAY) send("Raj", "Sorry to cut in.", true); };
 $("say").onsubmit = e => {
   e.preventDefault();
   const t = $("text").value.trim(); if (!t || busy) return;

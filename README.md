@@ -12,6 +12,32 @@ The per-token path (sentence building, wake word, answerability classifier, inte
 Python so it stays within milliseconds. LangGraph orchestrates the two parts that need decisions:
 background knowledge building and answer generation.
 
+## Demo
+
+![Guided demo](docs/demo.gif)
+
+**Run it without any setup:** open [`docs/demo/index.html`](docs/demo/index.html) in a browser (download the
+repo and double-click the file). It's a self-contained replay of a real run of the pipeline and needs no
+server. If GitHub Pages is enabled for this repo (Settings → Pages → branch `main`, folder `/docs`), it's
+also served at `https://<username>.github.io/<repo>/demo/`.
+
+Click **▶ Play all** to run the whole walkthrough, or **⏭ Next step** to go one line at a time. The demo plays a
+12-step sales call and shows how each line moves through Miki:
+
+- **Flow diagram (top):** the Phase I and Phase II pipelines. Components light up as events arrive: blue while
+  running, green when passed, red when rejected or failed, faded when skipped.
+- **Narration:** what to watch for at each step, then a summary of what actually happened.
+- **Answer graph runs:** one card per question, showing the route, each source tried with its grade,
+  any fallbacks, and where the answer came from.
+- **Context Verification Agent:** every ingest / skip decision, with its reason.
+
+| Steps | What they show |
+|---|---|
+| 1–4 | Phase I: domain terms are researched, the verification agent filters out spam and generic claims, and a query is rewritten when every result is rejected |
+| 5 | A mention of Miki that isn't a request is filtered out by the classifier |
+| 6–10 | Phase II routes: intro, transcript (fast path), knowledge base, a fallback chain (AstraDB ✗ → transcript ✗ → Tavily ✓), and a recap |
+| 11–12 | Interruptions: the "Miki, stop" voice command, and a participant talking over Miki |
+
 ## Architecture
 
 ![Miki architecture](docs/architecture.png)
@@ -80,28 +106,8 @@ pip install -r requirements.txt
 uvicorn main:app --port 8000
 ```
 
-Open http://localhost:8000/demo. Click **▶ Play all** to run the whole walkthrough, or **⏭ Next step** to go
-one line at a time.
-
-![Guided demo](docs/demo-ui.png)
-
-The guided demo plays a 12-step sales call and shows how each line moves through Miki:
-
-- **Flow diagram (top):** the Phase I and Phase II pipelines. Components light up as the backend reports
-  progress: blue while running, green when passed, red when rejected or failed, faded when skipped.
-- **Narration:** what to watch for at each step, then a summary of what actually happened.
-- **Answer graph runs:** one card per question, showing the route, each source tried with its grade,
-  any fallbacks, and where the answer came from.
-- **Context Verification Agent:** every ingest / skip decision, with its reason.
-
-| Steps | What they show |
-|---|---|
-| 1–4 | Phase I: domain terms are researched, the verification agent filters out spam and generic claims, and a query is rewritten when every result is rejected |
-| 5 | A mention of Miki that isn't a request is filtered out by the classifier |
-| 6–10 | Phase II routes: intro, transcript (fast path), knowledge base, a fallback chain (AstraDB ✗ → transcript ✗ → Tavily ✓), and a recap |
-| 11–12 | Interruptions: the "Miki, stop" voice command, and a participant talking over Miki |
-
-You can also type your own lines (for example, "Hey Miki, what is ARR?") in the meeting panel.
+With the server running, open `http://localhost:8000/demo`. This is the same guided demo, but connected to the
+live backend, so you can also type your own lines in the meeting panel (for example, "Hey Miki, what is ARR?").
 
 To replay the sample meeting in the terminal instead:
 
@@ -114,6 +120,11 @@ To run the tests:
 ```powershell
 pytest -q
 ```
+
+To re-record the offline demo after changing the pipeline:
+1. Open `http://localhost:8000/demo?record=1&autoplay=1` and let the walkthrough finish. The browser downloads `recording.json`.
+2. Move that file to `docs/demo/recording.json`.
+3. Run `python scripts\build_static_demo.py`.
 
 Without API keys the app runs locally, using rule-based classifiers, in-memory Redis, AstraDB and Mongo stores, and a small local web corpus.
 To use the real services, copy `.env.example` to `.env` and set `OPENAI_API_KEY` and `TAVILY_API_KEY`.

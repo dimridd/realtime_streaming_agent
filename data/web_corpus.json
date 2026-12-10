@@ -1,0 +1,57 @@
+[
+  {
+    "url": "https://example.org/guides/what-is-soc-2",
+    "title": "What is SOC 2? A guide to SOC 2 compliance",
+    "content": "SOC 2 is an auditing standard developed by the AICPA that evaluates how a service organization protects customer data. A SOC 2 report covers security, availability, processing integrity, confidentiality and privacy controls. Enterprise security teams commonly request the SOC 2 Type II report during vendor reviews before they sign a contract."
+  },
+  {
+    "url": "https://shop.example.com/soc-2-socks",
+    "title": "SOC 2 Socks - best SOC deals",
+    "content": "Buy SOC 2 socks! SOC socks, SOC 2 deals. Best SOC 2 socks price today."
+  },
+  {
+    "url": "https://example.net/blog/soc-2-adoption-among-saas-vendors",
+    "title": "SOC 2 adoption among SaaS vendors",
+    "content": "Most SaaS vendors today maintain a SOC 2 report, and many security teams treat it as a baseline requirement before they sign enterprise contracts during procurement reviews."
+  },
+  {
+    "url": "https://example.org/metrics/net-revenue-retention",
+    "title": "Net Revenue Retention (NRR) explained",
+    "content": "Net Revenue Retention (NRR) measures the percentage of recurring revenue kept from existing customer accounts over a period such as a quarter or a year, including expansion and upsells and subtracting churn and downgrades. An NRR above 100 percent means the existing customer base grows on its own."
+  },
+  {
+    "url": "https://seo.example.com/nrr-hacks",
+    "title": "NRR NRR NRR: 10 growth hacks",
+    "content": "NRR tips! Boost NRR fast. NRR NRR growth hacks, NRR secrets, click for NRR templates now."
+  },
+  {
+    "url": "https://example.org/metrics/annual-recurring-revenue",
+    "title": "Annual Recurring Revenue (ARR)",
+    "content": "Annual Recurring Revenue (ARR) is the yearly value of subscription contracts, normalised to a twelve month period. It excludes one-time fees such as implementation and services, and it is the main growth metric that SaaS finance teams report each quarter."
+  },
+  {
+    "url": "https://example.org/sales/meddicc",
+    "title": "MEDDICC sales qualification framework",
+    "content": "MEDDICC is a sales qualification framework that stands for Metrics, Economic buyer, Decision criteria, Decision process, Identify pain, Champion and Competition. Sales teams use it in deal reviews to judge whether an opportunity is real and what is missing before it can close."
+  },
+  {
+    "url": "https://example.org/metrics/churn-rate",
+    "title": "Customer churn rate",
+    "content": "Churn rate is the percentage of customers or recurring revenue lost during a period such as a month or a quarter. Revenue churn is often more useful than logo churn for subscription businesses because it weights larger accounts more heavily."
+  },
+  {
+    "url": "https://example.org/compliance/data-residency",
+    "title": "What is data residency?",
+    "content": "Data residency refers to the geographic location where an organisation's data is stored and processed. Enterprise customers in regulated industries often require that their data stays within a specific country or region, which affects cloud region choice and contract terms."
+  },
+  {
+    "url": "https://seo.example.com/sso-best-tools",
+    "title": "SSO SSO single sign-on best SSO tools",
+    "content": "Single sign-on SSO tools! Best SSO, top single sign-on SSO picks, SSO deals."
+  },
+  {
+    "url": "https://example.org/compliance/gdpr-overview",
+    "title": "GDPR overview",
+    "content": "GDPR is the European Union regulation that governs how organisations collect, store and process personal data of people in the EU. It requires a lawful basis for processing, data subject rights such as access and deletion, and breach notification within 72 hours."
+  }
+]
